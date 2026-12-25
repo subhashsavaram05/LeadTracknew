@@ -1,0 +1,6 @@
+{
+  "name": "LeadTrack",
+  "description": "Insurance lead tracking, DO meeting workflows, monthly IST targets, and analytics CRM with installable Android PWA support.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

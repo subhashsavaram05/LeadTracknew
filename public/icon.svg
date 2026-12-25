@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
+  <rect width="512" height="512" rx="112" fill="#0B1F3A"/>
+  <rect x="32" y="32" width="448" height="448" rx="88" stroke="#1E3A6E" stroke-width="4" opacity="0.7"/>
+  <!-- Rising track bars -->
+  <rect x="128" y="296" width="56" height="96" rx="12" fill="#3B82F6"/>
+  <rect x="228" y="232" width="56" height="160" rx="12" fill="#60A5FA"/>
+  <rect x="328" y="168" width="56" height="224" rx="12" fill="#FFFFFF"/>
+  <!-- Clean upward trend chevron -->
+  <path d="M132 232L242 152L302 192L382 120" stroke="#93C5FD" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M336 118H386V168" stroke="#93C5FD" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

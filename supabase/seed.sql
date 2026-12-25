@@ -1,0 +1,32 @@
+-- =============================================================================
+-- LeadTrack: Optional Supabase Dummy Seed Script
+-- Run AFTER executing supabase/schema.sql and creating users in Auth > Users.
+-- Replace the placeholder UUIDs below with the actual UUIDs from auth.users.
+-- =============================================================================
+
+-- Step 1: Insert Profiles (replace UUID placeholders!)
+-- insert into public.profiles (id, email, name, mobile, role, do_id) values
+--   ('<MASTER_ADMIN_UUID>', 'owner@leadtrack.demo', 'Master Admin', '9000000000', 'master_admin', null),
+--   ('<DO_A_UUID>',         'do-a@leadtrack.demo',  'Rajesh Sharma (DO-A)', '9848011001', 'do', null),
+--   ('<DO_B_UUID>',         'do-b@leadtrack.demo',  'Meenakshi Iyer (DO-B)', '9848011002', 'do', null),
+--   ('<AGENT_A1_UUID>',     'agent-a1@leadtrack.demo', 'Karthik Rao (A1)', '9848022001', 'agent', '<DO_A_UUID>'),
+--   ('<AGENT_A2_UUID>',     'agent-a2@leadtrack.demo', 'Sneha Reddy (A2)', '9848022002', 'agent', '<DO_A_UUID>'),
+--   ('<AGENT_B1_UUID>',     'agent-b1@leadtrack.demo', 'Vikram Patel (B1)', '9848022003', 'agent', '<DO_B_UUID>')
+-- on conflict (email) do nothing;
+
+-- Step 2: Sample IST monthly targets for the current IST month
+-- with cur as (
+--   select to_char(now() at time zone 'Asia/Kolkata', 'YYYY-MM') as m
+-- )
+-- insert into public.monthly_targets (agent_id, do_id, month_ist, leads_target, meetings_target, policies_target, premium_target, set_by_id)
+-- select p.id, p.do_id, cur.m, 12, 10, 4, 240000, p.do_id
+-- from public.profiles p, cur
+-- where p.role = 'agent'
+-- on conflict (agent_id, month_ist) do nothing;
+
+-- Step 3: Verify RLS isolation quickly using SQL Editor (impersonate any user UUID)
+-- begin;
+--   set local role authenticated;
+--   set local request.jwt.claims = '{"sub":"<DO_A_UUID>","role":"authenticated"}';
+--   select count(*) as visible_to_do_a from public.leads;
+-- rollback;
