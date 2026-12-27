@@ -159,7 +159,7 @@ export const TargetsView: React.FC<TargetsViewProps> = ({
   ];
 
   const chartData = rows.map((r) => ({
-    name: r.agentName.split(' ')[0],
+    name: r.agentName,
     leadsTarget: r.leads.target,
     leadsActual: r.leads.actual,
     meetingsTarget: r.meetings.target,
