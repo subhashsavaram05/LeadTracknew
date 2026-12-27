@@ -37,8 +37,10 @@ import {
   isLeadStale,
   isValidIndianMobile,
   normalizeIndianMobile,
+  computeOverallPercent,
   safePercent,
   shiftISTMonth,
+  toSafeNumber,
 } from '../lib/ist.ts';
 import type {
   AgentTargetRow,
@@ -2269,7 +2271,9 @@ async function computeAgentTargetRows(user: ServerAuthUser, monthIst: string, fi
       ),
     )
     .groupBy(leads.agentId);
-  const issuedMap = new Map(issuedRows.map((r) => [r.agentId, { count: r.count, premium: Number(r.premium) }]));
+  const issuedMap = new Map(
+    issuedRows.map((r) => [r.agentId, { count: r.count, premium: toSafeNumber(r.premium) }]),
+  );
 
   // Visits logged in this IST month
   const visitRows = await db
@@ -2303,31 +2307,27 @@ async function computeAgentTargetRows(user: ServerAuthUser, monthIst: string, fi
 
   return agentRows.map((agent) => {
     const t = targetMap.get(agent.id);
-    const leadsTarget = t?.leadsTarget ?? 0;
-    const meetingsTarget = t?.meetingsTarget ?? 0;
-    const policiesTarget = t?.policiesTarget ?? 0;
-    const premiumTarget = Number(t?.premiumTarget ?? 0);
+    const leadsTarget = toSafeNumber(t?.leadsTarget);
+    const meetingsTarget = toSafeNumber(t?.meetingsTarget);
+    const policiesTarget = toSafeNumber(t?.policiesTarget);
+    const premiumTarget = toSafeNumber(t?.premiumTarget);
 
     const leadsActual = addedMap.get(agent.id) ?? 0;
     const meetingsActual = (visitMap.get(agent.id) ?? 0) + (meetingMap.get(agent.id) ?? 0);
     const policiesActual = issuedMap.get(agent.id)?.count ?? 0;
-    const premiumActual = issuedMap.get(agent.id)?.premium ?? 0;
+    const premiumActual = toSafeNumber(issuedMap.get(agent.id)?.premium);
 
     const lPct = safePercent(leadsActual, leadsTarget);
     const mPct = safePercent(meetingsActual, meetingsTarget);
     const pPct = safePercent(policiesActual, policiesTarget);
     const prPct = safePercent(premiumActual, premiumTarget);
 
-    const configuredMetrics = [
-      leadsTarget > 0 ? lPct : null,
-      meetingsTarget > 0 ? mPct : null,
-      policiesTarget > 0 ? pPct : null,
-      premiumTarget > 0 ? prPct : null,
-    ].filter((v): v is number => v !== null);
-
-    const overallPercent = configuredMetrics.length
-      ? Math.round(configuredMetrics.reduce((s, v) => s + v, 0) / configuredMetrics.length)
-      : 0;
+    const overallPercent = computeOverallPercent([
+      { actual: leadsActual, target: leadsTarget },
+      { actual: meetingsActual, target: meetingsTarget },
+      { actual: policiesActual, target: policiesTarget },
+      { actual: premiumActual, target: premiumTarget },
+    ]);
 
     return {
       agentId: agent.id,

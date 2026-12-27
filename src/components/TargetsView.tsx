@@ -17,6 +17,7 @@ import {
   getISTMonthKey,
   safePercent,
   shiftISTMonth,
+  toSafeNumber,
 } from '../lib/ist';
 import type { AgentTargetRow, AuthUser } from '../lib/types';
 import { useToast } from './ToastContext';
@@ -83,10 +84,10 @@ export const TargetsView: React.FC<TargetsViewProps> = ({
         body: JSON.stringify({
           agentId: editing.agentId,
           monthIst,
-          leadsTarget: Math.max(0, Number(leadsTarget) || 0),
-          meetingsTarget: Math.max(0, Number(meetingsTarget) || 0),
-          policiesTarget: Math.max(0, Number(policiesTarget) || 0),
-          premiumTarget: Math.max(0, Number(premiumTarget) || 0),
+          leadsTarget: Math.floor(toSafeNumber(leadsTarget)),
+          meetingsTarget: Math.floor(toSafeNumber(meetingsTarget)),
+          policiesTarget: Math.floor(toSafeNumber(policiesTarget)),
+          premiumTarget: toSafeNumber(premiumTarget),
         }),
       });
       notify('success', `Monthly target updated for ${editing.agentName}.`);
@@ -411,9 +412,17 @@ export const TargetsView: React.FC<TargetsViewProps> = ({
                       <span className="block text-[11px] text-slate-500">
                         Target: {r.premium.target > 0 ? formatINR(r.premium.target, true) : '—'}
                       </span>
+                      {r.premium.target > 0 && (
+                        <span className="block text-[11px] text-slate-500">{r.premium.percent}%</span>
+                      )}
                     </td>
                     <td className="py-3.5 px-3 text-right font-mono text-xs font-semibold tabular-nums text-blue-700">
-                      {r.overallPercent}%
+                      {r.leads.target > 0 ||
+                      r.meetings.target > 0 ||
+                      r.policies.target > 0 ||
+                      r.premium.target > 0
+                        ? `${r.overallPercent}%`
+                        : 'N/A'}
                     </td>
                     {user.role !== 'agent' && (
                       <td className="py-3.5 px-4 text-right">
@@ -463,8 +472,8 @@ export const TargetsView: React.FC<TargetsViewProps> = ({
                   <input type="number" min="0" value={policiesTarget} onChange={(e) => setPoliciesTarget(e.target.value)} className="w-full h-11 rounded-lg border border-slate-300 px-3 text-sm tabular-nums" required />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">Actual Premium (₹)</label>
-                  <input type="number" min="0" value={premiumTarget} onChange={(e) => setPremiumTarget(e.target.value)} className="w-full h-11 rounded-lg border border-slate-300 px-3 text-sm tabular-nums" required />
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">Premium Target (₹)</label>
+                  <input type="number" min="0" step="any" placeholder="e.g. 500000" value={premiumTarget} onChange={(e) => setPremiumTarget(e.target.value)} className="w-full h-11 rounded-lg border border-slate-300 px-3 text-sm tabular-nums" required />
                 </div>
               </div>
               <div className="pt-2 flex justify-end gap-2.5">

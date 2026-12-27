@@ -7,8 +7,10 @@ import {
   isLeadStale,
   isValidIndianMobile,
   normalizeIndianMobile,
+  computeOverallPercent,
   safePercent,
   shiftISTMonth,
+  toSafeNumber,
 } from './ist';
 import { supabase } from './supabase';
 import type {
@@ -700,12 +702,15 @@ async function computeTargetRows(
       return st?.category === 'won' && ms >= startMs && ms < endMs;
     });
     const policiesIssued = issuedLeads.length;
-    const actualPremium = issuedLeads.reduce((sum, l) => sum + Number(l.actual_annual_premium ?? 0), 0);
+    const actualPremium = issuedLeads.reduce(
+      (sum, l) => sum + toSafeNumber(l.actual_annual_premium),
+      0,
+    );
 
-    const leadsTarget = Number(t?.leads_target ?? 0);
-    const meetingsTarget = Number(t?.meetings_target ?? 0);
-    const policiesTarget = Number(t?.policies_target ?? 0);
-    const premiumTarget = Number(t?.premium_target ?? 0);
+    const leadsTarget = toSafeNumber(t?.leads_target);
+    const meetingsTarget = toSafeNumber(t?.meetings_target);
+    const policiesTarget = toSafeNumber(t?.policies_target);
+    const premiumTarget = toSafeNumber(t?.premium_target);
 
     const metrics = {
       leads: { target: leadsTarget, actual: leadsAdded, percent: safePercent(leadsAdded, leadsTarget) },
@@ -714,13 +719,12 @@ async function computeTargetRows(
       premium: { target: premiumTarget, actual: actualPremium, percent: safePercent(actualPremium, premiumTarget) },
     };
 
-    const pctList = [
-      leadsTarget > 0 ? metrics.leads.percent : null,
-      meetingsTarget > 0 ? metrics.meetings.percent : null,
-      policiesTarget > 0 ? metrics.policies.percent : null,
-      premiumTarget > 0 ? metrics.premium.percent : null,
-    ].filter((x): x is number => x !== null);
-    const overallPercent = pctList.length > 0 ? Math.round(pctList.reduce((a, b) => a + b, 0) / pctList.length) : 0;
+    const overallPercent = computeOverallPercent([
+      { actual: leadsAdded, target: leadsTarget },
+      { actual: meetingsHeld, target: meetingsTarget },
+      { actual: policiesIssued, target: policiesTarget },
+      { actual: actualPremium, target: premiumTarget },
+    ]);
 
     return {
       agentId: agent.id,
@@ -1447,10 +1451,10 @@ export async function supabaseApiDispatch<T>(path: string, options: RequestInit 
         agent_id: agent.id,
         do_id: doId,
         month_ist: String(body.monthIst),
-        leads_target: Math.max(0, Number(body.leadsTarget ?? 0)),
-        meetings_target: Math.max(0, Number(body.meetingsTarget ?? 0)),
-        policies_target: Math.max(0, Number(body.policiesTarget ?? 0)),
-        premium_target: Math.max(0, Number(body.premiumTarget ?? 0)),
+        leads_target: Math.floor(toSafeNumber(body.leadsTarget)),
+        meetings_target: Math.floor(toSafeNumber(body.meetingsTarget)),
+        policies_target: Math.floor(toSafeNumber(body.policiesTarget)),
+        premium_target: toSafeNumber(body.premiumTarget),
         set_by_id: String(user.id),
         updated_at: new Date().toISOString(),
       },

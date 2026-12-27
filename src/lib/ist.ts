@@ -135,11 +135,49 @@ export function formatINR(value: number | string | null | undefined, compact = f
   }).format(num);
 }
 
-export function safePercent(actual: number, target: number): number {
-  if (!Number.isFinite(target) || target <= 0 || !Number.isFinite(actual)) {
+export function toSafeNumber(value: unknown): number {
+  if (value === null || value === undefined || value === '') return 0;
+  const num = Number(value);
+  return Number.isFinite(num) && num >= 0 ? num : 0;
+}
+
+export function safePercent(
+  actual: number | string | null | undefined,
+  target: number | string | null | undefined,
+): number {
+  const safeActual = Number(actual ?? 0);
+  const safeTarget = Number(target ?? 0);
+  if (
+    !Number.isFinite(safeTarget) ||
+    safeTarget <= 0 ||
+    !Number.isFinite(safeActual) ||
+    safeActual < 0
+  ) {
     return 0;
   }
-  return Math.round((actual / target) * 100);
+  const raw = (safeActual / safeTarget) * 100;
+  if (!Number.isFinite(raw)) {
+    return 0;
+  }
+  return Math.round((raw + Number.EPSILON) * 100) / 100;
+}
+
+export function computeOverallPercent(
+  items: Array<{
+    actual: number | string | null | undefined;
+    target: number | string | null | undefined;
+  }>,
+): number {
+  const validPercents = items
+    .filter((item) => {
+      const t = Number(item.target ?? 0);
+      return Number.isFinite(t) && t > 0;
+    })
+    .map((item) => Math.min(100, Math.max(0, safePercent(item.actual, item.target))));
+
+  if (validPercents.length === 0) return 0;
+  const avg = validPercents.reduce((sum, p) => sum + p, 0) / validPercents.length;
+  return Number.isFinite(avg) ? Math.round((avg + Number.EPSILON) * 100) / 100 : 0;
 }
 
 export function normalizeIndianMobile(raw: string): string {

@@ -9,8 +9,10 @@ import {
   isLeadStale,
   isValidIndianMobile,
   normalizeIndianMobile,
+  computeOverallPercent,
   safePercent,
   shiftISTMonth,
+  toSafeNumber,
 } from '../lib/ist.ts';
 import type {
   AgentTargetRow,
@@ -596,12 +598,12 @@ function computeTargetRows(me: MemUser, monthIst: string, filterDoId: number | n
       return st?.category === 'won' && l.policyIssuedAt.getTime() >= startMs && l.policyIssuedAt.getTime() < endMs;
     });
     const policiesIssued = issuedLeads.length;
-    const actualPremium = issuedLeads.reduce((sum, l) => sum + (l.actualAnnualPremium ?? 0), 0);
+    const actualPremium = issuedLeads.reduce((sum, l) => sum + toSafeNumber(l.actualAnnualPremium), 0);
 
-    const lt = t?.leadsTarget ?? 0;
-    const mt = t?.meetingsTarget ?? 0;
-    const pt = t?.policiesTarget ?? 0;
-    const prt = t?.premiumTarget ?? 0;
+    const lt = toSafeNumber(t?.leadsTarget);
+    const mt = toSafeNumber(t?.meetingsTarget);
+    const pt = toSafeNumber(t?.policiesTarget);
+    const prt = toSafeNumber(t?.premiumTarget);
 
     const metrics = {
       leads: { target: lt, actual: leadsAdded, percent: safePercent(leadsAdded, lt) },
@@ -609,13 +611,12 @@ function computeTargetRows(me: MemUser, monthIst: string, filterDoId: number | n
       policies: { target: pt, actual: policiesIssued, percent: safePercent(policiesIssued, pt) },
       premium: { target: prt, actual: actualPremium, percent: safePercent(actualPremium, prt) },
     };
-    const pcts = [
-      lt > 0 ? metrics.leads.percent : null,
-      mt > 0 ? metrics.meetings.percent : null,
-      pt > 0 ? metrics.policies.percent : null,
-      prt > 0 ? metrics.premium.percent : null,
-    ].filter((x): x is number => x !== null);
-    const overallPercent = pcts.length ? Math.round(pcts.reduce((a, b) => a + b, 0) / pcts.length) : 0;
+    const overallPercent = computeOverallPercent([
+      { actual: leadsAdded, target: lt },
+      { actual: meetingsHeld, target: mt },
+      { actual: policiesIssued, target: pt },
+      { actual: actualPremium, target: prt },
+    ]);
 
     return {
       agentId: agent.id,
@@ -1357,20 +1358,20 @@ memoryRouter.put('/targets', memRequireAuth, memRequireRoles('master_admin', 'do
   const monthIst = String(req.body?.monthIst ?? getISTMonthKey());
   const existing = targetsStore.find((t) => t.agentId === agent.id && t.monthIst === monthIst);
   if (existing) {
-    existing.leadsTarget = Math.max(0, Number(req.body?.leadsTarget ?? 0));
-    existing.meetingsTarget = Math.max(0, Number(req.body?.meetingsTarget ?? 0));
-    existing.policiesTarget = Math.max(0, Number(req.body?.policiesTarget ?? 0));
-    existing.premiumTarget = Math.max(0, Number(req.body?.premiumTarget ?? 0));
+    existing.leadsTarget = Math.floor(toSafeNumber(req.body?.leadsTarget));
+    existing.meetingsTarget = Math.floor(toSafeNumber(req.body?.meetingsTarget));
+    existing.policiesTarget = Math.floor(toSafeNumber(req.body?.policiesTarget));
+    existing.premiumTarget = toSafeNumber(req.body?.premiumTarget);
   } else {
     targetsStore.push({
       id: seqTarget++,
       agentId: agent.id,
       doId: agent.doId ?? agent.id,
       monthIst,
-      leadsTarget: Math.max(0, Number(req.body?.leadsTarget ?? 0)),
-      meetingsTarget: Math.max(0, Number(req.body?.meetingsTarget ?? 0)),
-      policiesTarget: Math.max(0, Number(req.body?.policiesTarget ?? 0)),
-      premiumTarget: Math.max(0, Number(req.body?.premiumTarget ?? 0)),
+      leadsTarget: Math.floor(toSafeNumber(req.body?.leadsTarget)),
+      meetingsTarget: Math.floor(toSafeNumber(req.body?.meetingsTarget)),
+      policiesTarget: Math.floor(toSafeNumber(req.body?.policiesTarget)),
+      premiumTarget: toSafeNumber(req.body?.premiumTarget),
       setById: req.memUser!.id,
     });
   }

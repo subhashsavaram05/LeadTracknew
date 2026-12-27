@@ -621,37 +621,54 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                           </tr>
                         </thead>
                         <tbody className="divide-y divide-slate-100">
-                          {data.agentRanking.map((row, idx) => (
-                            <tr
-                              key={row.agentId}
-                              onClick={() => onDrillDown({ agentId: row.agentId })}
-                              className="hover:bg-blue-50/50 cursor-pointer transition-colors"
-                            >
-                              <td className="py-3 pr-3">
-                                <p className="font-semibold text-slate-900">
-                                  {idx + 1}. {row.agentName}
-                                </p>
-                                <p className="text-xs text-slate-500">
-                                  {row.doName} {!row.agentActive && '· Inactive'}
-                                </p>
-                              </td>
-                              <td className="py-3 px-2 text-right font-mono text-xs tabular-nums text-slate-700">
-                                {row.leads.actual}/{row.leads.target || '—'}
-                              </td>
-                              <td className="py-3 px-2 text-right font-mono text-xs tabular-nums text-slate-700">
-                                {row.meetings.actual}/{row.meetings.target || '—'}
-                              </td>
-                              <td className="py-3 px-2 text-right font-mono text-xs tabular-nums font-semibold text-emerald-700">
-                                {row.policies.actual}/{row.policies.target || '—'}
-                              </td>
-                              <td className="py-3 px-2 text-right font-mono text-xs tabular-nums font-semibold text-navy-900">
-                                {formatINR(row.premium.actual)}
-                              </td>
-                              <td className="py-3 pl-2 text-right font-mono text-xs tabular-nums font-semibold text-blue-700">
-                                {row.overallPercent}%
-                              </td>
-                            </tr>
-                          ))}
+                          {data.agentRanking.map((row, idx) => {
+                            const hasAnyTarget =
+                              row.leads.target > 0 ||
+                              row.meetings.target > 0 ||
+                              row.policies.target > 0 ||
+                              row.premium.target > 0;
+                            return (
+                              <tr
+                                key={row.agentId}
+                                onClick={() => onDrillDown({ agentId: row.agentId })}
+                                className="hover:bg-blue-50/50 cursor-pointer transition-colors"
+                              >
+                                <td className="py-3 pr-3">
+                                  <p className="font-semibold text-slate-900">
+                                    {idx + 1}. {row.agentName}
+                                  </p>
+                                  <p className="text-xs text-slate-500">
+                                    {row.doName} {!row.agentActive && '· Inactive'}
+                                  </p>
+                                </td>
+                                <td className="py-3 px-2 text-right font-mono text-xs tabular-nums text-slate-700">
+                                  {row.leads.actual}/{row.leads.target || '—'}
+                                </td>
+                                <td className="py-3 px-2 text-right font-mono text-xs tabular-nums text-slate-700">
+                                  {row.meetings.actual}/{row.meetings.target || '—'}
+                                </td>
+                                <td className="py-3 px-2 text-right font-mono text-xs tabular-nums font-semibold text-emerald-700">
+                                  <span>{row.policies.actual}/{row.policies.target || '—'}</span>
+                                  {row.policies.target > 0 && (
+                                    <span className="block text-[11px] font-normal text-slate-500">
+                                      {row.policies.percent}%
+                                    </span>
+                                  )}
+                                </td>
+                                <td className="py-3 px-2 text-right font-mono text-xs tabular-nums font-semibold text-navy-900">
+                                  <span>{formatINR(row.premium.actual)}</span>
+                                  <span className="block text-[11px] font-normal text-slate-500">
+                                    {row.premium.target > 0
+                                      ? `Target: ${formatINR(row.premium.target)} (${row.premium.percent}%)`
+                                      : 'Target: —'}
+                                  </span>
+                                </td>
+                                <td className="py-3 pl-2 text-right font-mono text-xs tabular-nums font-semibold text-blue-700">
+                                  {hasAnyTarget ? `${row.overallPercent}%` : 'N/A'}
+                                </td>
+                              </tr>
+                            );
+                          })}
                         </tbody>
                       </table>
                     </div>
